@@ -29,6 +29,8 @@ class LdifParser
       end
 
       hash
+    rescue StandardError => _e
+      {}
     end
 
     private
