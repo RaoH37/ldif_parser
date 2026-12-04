@@ -1,6 +1,10 @@
 AllCops:
   TargetRubyVersion: 3.3
   NewCops: enable
+  Exclude:
+    - 'scripts/**/*'
+    - 'test/speed.rb'
+    - 'vendor/**/*'
 
 Layout/LineLength:
   Max: 120
