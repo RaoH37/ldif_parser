@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'gzip_input'
 require_relative 'reader'
 require_relative 'version'
 require 'stringio'
@@ -13,13 +14,17 @@ class LdifParser
   class << self
     def open(path, **, &)
       path = File.expand_path(path)
-      return File.open(path) { |input| new(input, **).tap(&) } if block_given?
+      return File.open(path) { |file| new(input_for(file), **).tap(&) } if block_given?
 
-      input = File.new(path)
+      input = input_for(File.new(path))
       new(input, **).tap { |parser| ObjectSpace.define_finalizer(parser, finalizer(input)) }
     end
 
     private
+
+    def input_for(file)
+      GzipInput.gzip?(file) ? GzipInput.new(file) : file
+    end
 
     def finalizer(io)
       proc { io.close }
@@ -73,7 +78,7 @@ class LdifParser
   private
 
   def rewind
-    @input.rewind
+    @input.rewind if @input.respond_to?(:rewind)
   rescue Errno::ESPIPE
     nil
   end

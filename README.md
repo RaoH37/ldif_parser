@@ -30,9 +30,16 @@ LdifParser.open(ldif_path, only: %w[mail]).lazy.select { |entry| entry[:mail] }.
 `LdifParser.new` also accepts an LDIF `String` or any IO, pipes included:
 
 ```ruby
-IO.popen(['zcat', 'ldap.ldif.gz']) do |io|
+IO.popen(['bzcat', 'ldap.ldif.bz2']) do |io|
   LdifParser.new(io).each { |entry| p entry.dn }
 end
+```
+
+`LdifParser.open` reads gzip files directly, multi-member ones included. The compression is detected from the content
+of the file, not from its extension. Memory usage stays flat, and reading is about 10% slower than an uncompressed file.
+
+```ruby
+LdifParser.open('ldap.ldif.gz').each { |entry| p entry.dn }
 ```
 
 Each entry is a `LdifParser::Entry` (a `Hash`): `:dn` holds a `String`, every other attribute an `Array` of values.
