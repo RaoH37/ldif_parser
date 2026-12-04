@@ -59,3 +59,7 @@ real    0m4,562s
 user    0m4,457s
 sys     0m0,091s
 ````
+
+## License
+
+`ldif_parser` is released under the [MIT License](LICENSE). Versions before 2.0.0 were released under the GPL-3.0.

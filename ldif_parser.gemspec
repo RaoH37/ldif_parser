@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.summary = 'LDIF parser'
   spec.description = 'Simple class to parse ldif file'
   spec.homepage = 'https://github.com/RaoH37/ldif_parser'
-  spec.license = 'GPL-3.0-only'
+  spec.license = 'MIT'
 
   spec.required_ruby_version = '>= 3.3.14'
   spec.required_rubygems_version = '>= 1.8.11'
