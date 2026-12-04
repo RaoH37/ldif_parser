@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'attribute_keys'
-require_relative 'entry'
+require_relative 'entry_builder'
+require_relative 'entry_selector'
 
 class LdifParser
   # Streams LDIF records from an IO, one Entry per record, in a single pass.
@@ -9,11 +10,14 @@ class LdifParser
     COLON = ':'.ord
     SPACE = ' '.ord
     HASH = '#'.ord
+    DN = AttributeKeys::DN
+    DN_LINE = /\Adn:/i
 
-    def initialize(input, minimized: false, only: [], except: [])
+    def initialize(input, minimized: false, only: [], except: [], **selection)
       @input = input
-      @minimized = minimized
-      @keys = AttributeKeys.new(only:, except:)
+      selector = EntrySelector.new(**selection)
+      @attributes = AttributeKeys.new(only:, except:, object_classes: selector.object_classes?)
+      @builder = EntryBuilder.new(selector, minimized:)
     end
 
     def each
@@ -31,31 +35,31 @@ class LdifParser
 
     def reset
       @lineno = 0
-      @entry = nil
-      @key = nil
+      @attribute = nil
       @value = nil
       @base64 = false
+      @builder.reset
     end
 
     def read_line(line)
       case line.getbyte(0)
       when nil then finish_entry
       when SPACE then continue_value(line)
-      when HASH then skip_comment
-      else read_attribute(line)
+      when HASH then skip_line
+      else read_attribute(line) unless @builder.skipping? && !line.match?(DN_LINE)
       end
     end
 
-    def skip_comment
+    def skip_line
       store_value
-      @key = false
+      @attribute = false
       nil
     end
 
     def continue_value(line)
-      if @key
+      if @attribute
         @value << line.byteslice(1..)
-      elsif @key.nil?
+      elsif @attribute.nil?
         parse_error('unexpected continuation line')
       end
       nil
@@ -65,12 +69,13 @@ class LdifParser
       store_value
       colon = line.byteindex(':') || parse_error('missing ":" separator')
       name = line.byteslice(0, colon)
-      key = @keys[name]
-      finished = key == :dn ? start_entry : nil
-      return skip_outside_entry(name) unless @entry
+      attribute = @attributes[name]
+      finished = attribute.equal?(DN) ? @builder.start : nil
+      return skip_outside_entry(name) unless @builder.open?
+      return skip_line if @builder.reject?(attribute)
 
-      @key = key
-      read_value(line, colon) if key
+      @attribute = attribute
+      read_value(line, colon) if attribute
       finished
     end
 
@@ -82,27 +87,16 @@ class LdifParser
     end
 
     def skip_outside_entry(name)
-      parse_error("attribute \"#{name}\" outside of an entry") unless name.casecmp?('version')
-      @key = false
-      nil
-    end
+      return skip_line if @builder.skipping?
 
-    def start_entry
-      previous = finish_entry
-      @entry = Entry.new
-      previous
+      parse_error("attribute \"#{name}\" outside of an entry") unless name.casecmp?('version')
+      skip_line
     end
 
     def store_value
-      return @key = nil unless @key
-
-      value = @base64 ? decode(@value) : @value
-      if @key == :dn
-        @entry[:dn] = value
-      else
-        (@entry[@key] ||= []) << value
-      end
-      @key = nil
+      attribute = @attribute
+      @attribute = nil
+      @builder.add(attribute, @base64 ? decode(@value) : @value) if attribute
     end
 
     def decode(value)
@@ -113,10 +107,8 @@ class LdifParser
 
     def finish_entry
       store_value
-      entry = @entry
-      @entry = nil
-      entry&.minimize! if @minimized
-      entry
+      @attribute = nil
+      @builder.finish
     end
 
     def parse_error(message)

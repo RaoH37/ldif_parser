@@ -11,17 +11,12 @@ class LdifParser
   class ParseError < StandardError; end
 
   class << self
-    def open(path, **)
-      input = File.open(File.expand_path(path))
-      parser = new(input, **)
-      return parser.tap { ObjectSpace.define_finalizer(parser, finalizer(input)) } unless block_given?
+    def open(path, **, &)
+      path = File.expand_path(path)
+      return File.open(path) { |input| new(input, **).tap(&) } if block_given?
 
-      begin
-        yield parser
-      ensure
-        parser.close
-      end
-      parser
+      input = File.new(path)
+      new(input, **).tap { |parser| ObjectSpace.define_finalizer(parser, finalizer(input)) }
     end
 
     private

@@ -1,16 +1,20 @@
 # frozen_string_literal: true
 
 class LdifParser
-  # Maps raw attribute names to Hash keys: :dn, a Symbol, or false when the attribute is filtered out.
+  # Maps raw attribute names to an Attribute, or to false when the attribute can be skipped entirely.
   class AttributeKeys
-    def initialize(only: [], except: [])
+    Attribute = Data.define(:key, :kept, :object_class)
+    DN = Attribute.new(key: :dn, kept: true, object_class: false)
+
+    def initialize(only: [], except: [], object_classes: false)
       @only = name_set(only)
       @except = name_set(except)
-      @keys = {}
+      @object_classes = object_classes
+      @attributes = {}
     end
 
     def [](name)
-      @keys.fetch(name) { @keys[name] = build(name) }
+      @attributes.fetch(name) { @attributes[name] = build(name) }
     end
 
     private
@@ -21,13 +25,20 @@ class LdifParser
     end
 
     def build(name)
-      return :dn if name.casecmp?('dn')
+      return DN if name.casecmp?('dn')
 
       downcased = name.downcase
-      return false if @only && !@only.include?(downcased)
-      return false if @except&.include?(downcased)
+      kept = kept?(downcased)
+      object_class = @object_classes && downcased == 'objectclass'
+      return false unless kept || object_class
 
-      name.to_sym
+      Attribute.new(key: name.to_sym, kept:, object_class:)
+    end
+
+    def kept?(downcased)
+      return false if @only && !@only.include?(downcased)
+
+      !@except&.include?(downcased)
     end
   end
 end

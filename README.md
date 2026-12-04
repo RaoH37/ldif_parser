@@ -45,8 +45,24 @@ A malformed line raises `LdifParser::ParseError` with its line number.
 - minimized: replace every array holding a single value with that value
 - only: keep only the specified ldap attributes (case-insensitive, `dn` is always kept)
 - except: ignore the specified ldap attributes (case-insensitive)
+- object_classes: keep only the entries having at least one of these object classes (case-insensitive)
+- base: keep only the entries under this DN (case-insensitive, spaces around `,` and `=` are ignored)
+- scope: with `base`, `:sub` (default) keeps the base entry and all its descendants, `:one` its direct children only,
+  `:base` the base entry only
 
 The ignored attributes are dropped as soon as their name is read: their values are neither copied nor decoded.
+
+The rejected entries are skipped as soon as possible: right after their dn for `base`, right after their last
+`objectClass` line for `object_classes`. The rest of a skipped entry is read but never parsed.
+`object_classes` assumes the `objectClass` values of an entry are on consecutive lines, as LDAP tools such as
+`slapcat` and `ldapsearch` write them.
+
+```ruby
+LdifParser.open(ldif_path, object_classes: %w[zimbraAccount], base: 'ou=people,dc=example,dc=com',
+                           only: %w[mail zimbraMailStatus]).each do |entry|
+  p entry
+end
+```
 
 ## Speed test
 
