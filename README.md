@@ -199,7 +199,7 @@ block cannot avoid.
 
 ```console
 $ bundle install
-$ bundle exec ruby -Itest -Ilib -e 'Dir["test/test_*.rb"].grep_v(/benchmark/).each { require "./#{_1}" }'
+$ bundle exec rake test
 $ bundle exec rubocop
 $ bin/console
 ```
