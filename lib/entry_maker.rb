@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative 'entry'
-require 'base64'
 
 class LdifParser
   class EntryMaker
@@ -29,7 +28,7 @@ class LdifParser
       end
 
       hash
-    rescue StandardError => _e
+    rescue StandardError
       {}
     end
 
@@ -51,14 +50,14 @@ class LdifParser
       key, separator, value = line.scan(R_LINE_SPLIT).first
 
       if separator == BASE64_SEPARATOR
-        [key.to_sym, Base64.decode64(value).force_encoding('UTF-8')]
+        [key.to_sym, value.unpack1('m').force_encoding(Encoding::UTF_8)]
       else
         [key.to_sym, value]
       end
     end
 
     def lines
-      arr = @str.split(/\n/)
+      arr = @str.split("\n")
       arr.select! { |line| line.match?(@only_regexp) } unless @only_regexp.nil?
       arr.reject! { |line| line.match?(@except_regexp) } unless @except_regexp.nil?
       arr

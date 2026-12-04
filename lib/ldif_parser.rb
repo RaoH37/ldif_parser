@@ -8,7 +8,7 @@ class LdifParser
   class << self
     def open(path, minimized: false, only: [], except: [])
       options = {
-        minimized: minimized,
+        minimized:,
         only_regexp: build_regexp(only),
         except_regexp: build_regexp(except)
       }.freeze
@@ -76,11 +76,11 @@ class LdifParser
     @input.flock File::LOCK_UN
   end
 
-  def each(&block)
+  def each(&)
     @input.seek 0
 
     lock do
-      each_no_lock(&block)
+      each_no_lock(&)
     end
   end
 
