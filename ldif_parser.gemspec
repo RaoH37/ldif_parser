@@ -20,8 +20,8 @@ Gem::Specification.new do |spec|
   spec.metadata['source_code_uri'] = spec.homepage
   spec.metadata['changelog_uri'] = spec.homepage
 
-  spec.files = Dir.glob('lib/**/*.rb', base: __dir__) + %w[exe/ldif_parser VERSION README.md LICENSE]
-  spec.bindir = 'exe'
+  spec.files = Dir.glob('lib/**/*.rb', base: __dir__) + %w[bin/ldif_parser VERSION README.md LICENSE]
+  spec.bindir = 'bin'
   spec.executables = ['ldif_parser']
 
   spec.require_paths = ['lib']
