@@ -35,6 +35,14 @@ class LdifParser
       @file.rewind
     end
 
+    def pos
+      @file.pos
+    end
+
+    def size
+      @file.size
+    end
+
     def flock(...)
       @file.flock(...)
     end

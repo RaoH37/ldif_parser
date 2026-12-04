@@ -3,6 +3,7 @@
 require_relative 'attribute_keys'
 require_relative 'entry_builder'
 require_relative 'entry_selector'
+require_relative 'progress'
 
 class LdifParser
   # Streams LDIF records from an IO, one Entry per record, in a single pass.
@@ -13,10 +14,13 @@ class LdifParser
     DN = AttributeKeys::DN
     DN_LINE = /\Adn:/i
 
-    def initialize(input, minimized: false, only: [], except: [], **selection)
+    ATTRIBUTE_OPTIONS = %i[only except keys].freeze
+
+    def initialize(input, progress: Progress.new(input), minimized: false, **options)
       @input = input
-      selector = EntrySelector.new(**selection)
-      @attributes = AttributeKeys.new(only:, except:, object_classes: selector.object_classes?)
+      @progress = progress
+      selector = EntrySelector.new(**options.except(*ATTRIBUTE_OPTIONS))
+      @attributes = AttributeKeys.new(**options.slice(*ATTRIBUTE_OPTIONS), object_classes: selector.object_classes?)
       @builder = EntryBuilder.new(selector, minimized:)
     end
 
@@ -29,6 +33,7 @@ class LdifParser
       end
       entry = finish_entry
       yield entry if entry
+      @progress.finish
     end
 
     private
@@ -39,6 +44,7 @@ class LdifParser
       @value = nil
       @base64 = false
       @builder.reset
+      @progress.reset
     end
 
     def read_line(line)
@@ -108,6 +114,7 @@ class LdifParser
     def finish_entry
       store_value
       @attribute = nil
+      @progress.tick
       @builder.finish
     end
 

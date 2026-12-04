@@ -33,7 +33,7 @@ class LdifParser
 
   attr_reader :input
 
-  def initialize(what, **)
+  def initialize(what, on_progress: nil, **)
     @input = if what.is_a?(String)
                StringIO.new(what)
              elsif what.respond_to?(:each_line)
@@ -42,7 +42,12 @@ class LdifParser
                raise ArgumentError, 'expected an LDIF String or an IO'
              end
 
-    @reader = Reader.new(@input, **)
+    @progress = Progress.new(@input, on_progress)
+    @reader = Reader.new(@input, progress: @progress, **)
+  end
+
+  def progress
+    @progress.ratio
   end
 
   def close

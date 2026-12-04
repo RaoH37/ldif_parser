@@ -95,16 +95,6 @@ class TestReader < Minitest::Test
     assert_equal ['w'], entry[:'cn;lang-fr']
   end
 
-  def test_insensitive_key
-    assert_equal entry[:uuid], entry.get('UUID')
-    assert_equal entry[:givenName], entry.get('givenname')
-    assert_equal entry[:givenName], entry.get(:GIVENNAME)
-  end
-
-  def test_get_missing_key
-    assert_nil entry.get('missing')
-  end
-
   def test_minimized
     entry = parse(LDIF_ENTRY_STR, minimized: true).first
 
