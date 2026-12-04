@@ -6,5 +6,6 @@ ruby '>= 3.3.14'
 
 group :development do
   gem 'benchmark-ips'
+  gem 'minitest'
   gem 'rubocop'
 end

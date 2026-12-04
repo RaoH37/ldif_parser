@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# Gem version, read from the VERSION file.
 class LdifParser
   class << self
     def version

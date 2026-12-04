@@ -18,17 +18,35 @@ $ gem install ldif_parser
 
 ## Usage
 
-Use `each` method to iterate on each ldif entries and do what you want.
+`LdifParser` streams the file: it reads one line at a time and keeps only the current entry in memory,
+so memory usage stays flat whatever the size of the file.
 
-If the ldif file is too large, you can optimize the processing of the file with the `only` and `except` options.
+`LdifParser` is `Enumerable`: `each` without a block returns an `Enumerator`, and `lazy`, `select`, `first`... work.
 
-These options allow you to limit the number of lines in the ldif file that will be parsed.
+```ruby
+LdifParser.open(ldif_path, only: %w[mail]).lazy.select { |entry| entry[:mail] }.first(10)
+```
+
+`LdifParser.new` also accepts an LDIF `String` or any IO, pipes included:
+
+```ruby
+IO.popen(['zcat', 'ldap.ldif.gz']) do |io|
+  LdifParser.new(io).each { |entry| p entry.dn }
+end
+```
+
+Each entry is a `LdifParser::Entry` (a `Hash`): `:dn` holds a `String`, every other attribute an `Array` of values.
+`entry.get('givenname')` looks an attribute up case-insensitively.
+
+A malformed line raises `LdifParser::ParseError` with its line number.
 
 ## Options
 
-- minimized: minimize has string all array with only one value
-- only: captures only the specified ldap attributes
-- except: ignore the specified ldap attributes
+- minimized: replace every array holding a single value with that value
+- only: keep only the specified ldap attributes (case-insensitive, `dn` is always kept)
+- except: ignore the specified ldap attributes (case-insensitive)
+
+The ignored attributes are dropped as soon as their name is read: their values are neither copied nor decoded.
 
 ## Speed test
 

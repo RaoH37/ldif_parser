@@ -1,39 +1,30 @@
 # frozen_string_literal: true
 
-require_relative 'entries_maker'
+require_relative 'reader'
 require_relative 'version'
 require 'stringio'
 
+# Streaming LDIF parser built for very large files.
 class LdifParser
+  include Enumerable
+
+  class ParseError < StandardError; end
+
   class << self
-    def open(path, minimized: false, only: [], except: [])
-      options = {
-        minimized:,
-        only_regexp: build_regexp(only),
-        except_regexp: build_regexp(except)
-      }.freeze
-
+    def open(path, **)
       input = File.open(File.expand_path(path))
+      parser = new(input, **)
+      return parser.tap { ObjectSpace.define_finalizer(parser, finalizer(input)) } unless block_given?
 
-      new(input, options).tap do |parser|
-        if block_given?
-          yield parser
-
-          parser.close
-        else
-          ObjectSpace.define_finalizer parser, finalizer(input)
-        end
+      begin
+        yield parser
+      ensure
+        parser.close
       end
+      parser
     end
 
     private
-
-    def build_regexp(keys)
-      return nil if keys.empty?
-
-      or_map = keys.map { |key| "#{key}:" }
-      Regexp.new("^(#{or_map.join('|')})", Regexp::IGNORECASE)
-    end
 
     def finalizer(io)
       proc { io.close }
@@ -42,16 +33,16 @@ class LdifParser
 
   attr_reader :input
 
-  def initialize(what, options = {})
-    @input = if what.respond_to? :to_io
-               what.to_io
-             elsif what.is_a? String
+  def initialize(what, **)
+    @input = if what.is_a?(String)
                StringIO.new(what)
+             elsif what.respond_to?(:each_line)
+               what
              else
-               raise ArgumentError, 'I do not know what to do.'
+               raise ArgumentError, 'expected an LDIF String or an IO'
              end
 
-    @options = options
+    @reader = Reader.new(@input, **)
   end
 
   def close
@@ -77,18 +68,18 @@ class LdifParser
   end
 
   def each(&)
-    @input.seek 0
+    return enum_for(:each) unless block_given?
 
-    lock do
-      each_no_lock(&)
-    end
+    rewind
+    lock { @reader.each(&) }
+    self
   end
 
   private
 
-  def each_no_lock
-    while (entry = EntriesMaker.parse(@input, @options))
-      yield entry
-    end
+  def rewind
+    @input.rewind
+  rescue Errno::ESPIPE
+    nil
   end
 end
