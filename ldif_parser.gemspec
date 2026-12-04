@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
   spec.homepage = 'https://github.com/RaoH37/ldif_parser'
   spec.license = 'GPL-3.0-only'
 
-  spec.required_ruby_version = '>= 3.1'
+  spec.required_ruby_version = '>= 3.3.14'
   spec.required_rubygems_version = '>= 1.8.11'
 
   spec.metadata['homepage_uri'] = spec.homepage
