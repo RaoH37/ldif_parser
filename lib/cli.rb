@@ -3,6 +3,7 @@
 require 'optparse'
 require_relative 'ldif_parser'
 require_relative 'output_formatter'
+require_relative 'progress_bar'
 
 class LdifParser
   # Command line interface: filters LDIF files and prints their entries.
@@ -64,7 +65,7 @@ class LdifParser
       opts.on('--separator SEP', 'csv: separator between the values of an attribute (default: |)') do |sep|
         @separator = sep
       end
-      opts.on('-p', '--progress', 'Print the progress on stderr') { @progress = true }
+      opts.on('-p', '--progress', 'Draw a progress bar on stderr') { @progress = true }
     end
 
     def build_formatter
@@ -78,18 +79,19 @@ class LdifParser
     end
 
     def process(path, formatter)
-      parser = open_parser(path)
+      bar = ProgressBar.new(@stderr, label: File.basename(path)) if @progress && path != '-'
+      parser = open_parser(path, bar)
       formatter.start
       parser.each { |entry| formatter.write(entry) }
       formatter.finish
-      @stderr.puts if @progress && parser.progress
     ensure
+      bar&.finish
       parser&.close unless path == '-'
     end
 
-    def open_parser(path)
+    def open_parser(path, bar)
       options = @options.dup
-      options[:on_progress] = ->(ratio) { @stderr.print(format("\r%3d%%", ratio * 100)) } if @progress
+      options[:on_progress] = bar.method(:update) if bar
       return LdifParser.new(@stdin, **options) if path == '-'
 
       LdifParser.open(path, **options)

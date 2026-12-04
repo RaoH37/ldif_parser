@@ -97,6 +97,12 @@ $ ldif_parser -c zimbraAccount -f count -p ldap.ldif.gz
 $ bzcat ldap.ldif.bz2 | ldif_parser -o mail -m | jq -r .mail
 ```
 
+`--progress` draws a progress bar on stderr for each file, with the estimated remaining time:
+
+```console
+ldap.ldif.gz [###################...............................]  38% ETA 04:12
+```
+
 Run `ldif_parser --help` for every option. Binary values are printed base64-encoded, and in CSV the values of a
 multi-valued attribute are joined with `|` (`--separator` to change it).
 
